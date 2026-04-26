@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Environment — contains API keys, never commit
+.env
+
+# WhatsApp session cache
+.wwebjs_cache/
+baileys_auth/
+.wwebjs_auth/
+
+# Runtime data (created outside project dir, but guard in case)
+.nexus/
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+logs/
+
+# Google OAuth tokens (generated after /gdrive-auth)
+token.json
+google_token.json
+
+# Backup files
+*.bak
+*.orig
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
