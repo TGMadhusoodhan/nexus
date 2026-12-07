@@ -1,0 +1,20 @@
+[Unit]
+Description=NEXUS Personal AI Agent
+After=network.target
+
+[Service]
+Type=simple
+User=MadhuArch
+WorkingDirectory=/home/MadhuArch/projects/nexus
+ExecStart=/home/linuxbrew/.linuxbrew/bin/node /home/MadhuArch/projects/nexus/index.js
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nexus
+Environment=NEXUS_HEADLESS=true
+Environment=WHATSAPP_ENABLED=true
+Environment=PATH=/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=multi-user.target

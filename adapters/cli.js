@@ -72,6 +72,30 @@ class CLIAdapter extends EventEmitter {
         return;
       }
 
+      // Magical word — silently trigger phone location via Tasker, no orchestrator, no confirmation
+      const locateWord = process.env.NEXUS_LOCATE_WORD;
+      if (locateWord && input.toLowerCase() === locateWord.toLowerCase()) {
+        const waBridge = require('../lib/wa_bridge');
+        const trigger = process.env.NEXUS_LOCATE_TRIGGER;
+        const number = process.env.WHATSAPP_NUMBER;
+        if (!waBridge.isReady() || !number) {
+          console.log('NEXUS: WhatsApp not connected.');
+          this._rl.prompt();
+          return;
+        }
+        if (!trigger) {
+          console.log('NEXUS: NEXUS_LOCATE_TRIGGER not set in .env');
+          this._rl.prompt();
+          return;
+        }
+        const digits = number.replace(/\D/g, '');
+        const jid = `${digits}@s.whatsapp.net`;
+        waBridge.sendMessage(jid, trigger).catch(() => {});
+        console.log('NEXUS: Trigger sent. Waiting for phone response...');
+        this._rl.prompt();
+        return;
+      }
+
       if (input === '/exit' || input === '/quit') {
         console.log('NEXUS: Goodbye.');
         process.exit(0);

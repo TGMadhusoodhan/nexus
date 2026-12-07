@@ -31,6 +31,7 @@ function splitChunks(text) {
 }
 const waStore = require('../lib/wa_store');
 const waBridge = require('../lib/wa_bridge');
+const db = require('../session/db');
 
 // Normalize env number → @s.whatsapp.net (Baileys JID format)
 function normalizeJid(raw) {
@@ -125,26 +126,19 @@ class WhatsAppAdapter extends EventEmitter {
       for (const msg of messages) {
         if (!msg.message) continue;
 
-        // Buffer all messages for wa_messages tool
+        // Buffer ONLY messages in the NEXUS control channel (self-chat).
+        // Personal chats with other contacts are never stored.
         const _bufText = this._extractText(msg);
-        if (_bufText) {
-          const _jid = msg.key.remoteJid || '';
-          const _isGroup = _jid.endsWith('@g.us');
-          const _groupName = _isGroup ? waBridge.getGroupName(_jid) : null;
-
+        const _bufJid = msg.key.remoteJid || '';
+        if (_bufText && _bufJid === this.ALLOWED_NUMBER) {
           waStore.push({
             from: msg.key.fromMe ? 'me' : (msg.pushName || 'unknown'),
-            jid: _jid,
-            chat: _isGroup ? (_groupName || _jid) : null,
-            is_group: _isGroup,
+            jid: _bufJid,
+            chat: null,
+            is_group: false,
             text: _bufText,
             time: new Date((msg.messageTimestamp || Date.now() / 1000) * 1000).toLocaleString(),
           });
-
-          // Resolve group name in background so future messages have it
-          if (_isGroup && !_groupName) {
-            waBridge.resolveGroupName(_jid).catch(() => {});
-          }
         }
 
         // Skip echoes of messages we sent
@@ -170,6 +164,33 @@ class WhatsAppAdapter extends EventEmitter {
           const body = this._extractText(msg);
           this._pendingConfirm = false;
           this.emit('confirm_reply', body);
+          continue;
+        }
+
+        // Phone location (safety feature) — bypass orchestrator, pipe straight to CLI
+        const _pipeLocation = (lat, lon) => {
+          const mapsUrl = `https://maps.google.com/?q=${lat},${lon}`;
+          const ts = new Date().toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+          const output = `\u{1F4CD} Phone location [${ts}]:\n${lat.toFixed(6)}, ${lon.toFixed(6)}\n${mapsUrl}`;
+          db.remember('phone_location_last', JSON.stringify({ lat, lon, time: new Date().toISOString() }));
+          const reminders = require('../lib/reminders');
+          const cli = reminders.getAdapter('cli');
+          if (cli) cli.send(output);
+          logger.info({ event: 'phone_location_received', lat, lon });
+        };
+
+        // WhatsApp native location share
+        const locMsg = msg.message.locationMessage || msg.message.liveLocationMessage;
+        if (locMsg) {
+          _pipeLocation(locMsg.degreesLatitude, locMsg.degreesLongitude);
+          continue;
+        }
+
+        // Tasker auto-reply: "LOC:{lat},{lon}"
+        const rawText = this._extractText(msg);
+        const taskerMatch = rawText && rawText.match(/^LOC:([-\d.]+),([-\d.]+)/i);
+        if (taskerMatch) {
+          _pipeLocation(parseFloat(taskerMatch[1]), parseFloat(taskerMatch[2]));
           continue;
         }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 
 const cron = require('node-cron');
 const CLIAdapter = require('./adapters/cli');
@@ -20,11 +20,15 @@ function validateEnv() {
 async function main() {
   validateEnv();
 
-  logger.info({ event: 'nexus_start', whatsapp: process.env.WHATSAPP_ENABLED === 'true' });
+  const headless = process.env.NEXUS_HEADLESS === 'true';
+  logger.info({ event: 'nexus_start', whatsapp: process.env.WHATSAPP_ENABLED === 'true', headless });
 
-  const cli = new CLIAdapter();
-  cli.start();
-  reminders.registerAdapter(cli);
+  let cli = null;
+  if (!headless) {
+    cli = new CLIAdapter();
+    cli.start();
+    reminders.registerAdapter(cli);
+  }
 
   let waAdapter = null;
 
@@ -43,12 +47,12 @@ async function main() {
   reminders.start();
 
   // ── First-run onboarding ───────────────────────────────────────────────────
-  if (!isOnboarded()) {
-    // Mark onboarded immediately in code — don't rely on the model to set this flag
+  const onboardingAdapter = cli || waAdapter;
+  if (!isOnboarded() && onboardingAdapter) {
     markOnboarded();
     setTimeout(async () => {
       try {
-        await handle(FIRST_RUN_TRIGGER, cli);
+        await handle(FIRST_RUN_TRIGGER, onboardingAdapter);
       } catch (err) {
         logger.error({ event: 'onboarding_error', err: err.message });
       }

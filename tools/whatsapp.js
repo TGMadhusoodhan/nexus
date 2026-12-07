@@ -8,9 +8,9 @@ const waBridge = require('../lib/wa_bridge');
 const waMessagesDefinition = {
   name: 'wa_messages',
   description:
-    'List recent WhatsApp messages buffered since NEXUS started this session. ' +
-    'Returns sender name, JID, chat name (for groups), message text, and timestamp. ' +
-    'Use the JID from results when calling wa_send to reply.',
+    'List recent messages from the NEXUS control channel (self-chat) since this session started. ' +
+    'Returns sender name, JID, message text, and timestamp. ' +
+    'Only self-chat messages are stored — personal chats with other contacts are never buffered.',
   input_schema: {
     type: 'object',
     properties: {

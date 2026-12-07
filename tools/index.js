@@ -13,6 +13,7 @@ const whatsappTool = require('./whatsapp');
 const cameraTool = require('./camera');
 const gcalTool = require('./gcal');
 const terminalTool = require('./terminal');
+const locationTool = require('./location');
 const db = require('../session/db');
 
 // ── Trust / identity tools (handlers live in orchestrator for adapter access) ──
@@ -114,6 +115,7 @@ const definitions = [
   ...gcalTool.definitions,
   ...whatsappTool.definitions,
   ...terminalTool.definitions,
+  locationTool.definition,
   flagSuspiciousDefinition,
   verifyIdentityDefinition,
   lockNexusDefinition,
@@ -143,6 +145,7 @@ const handlers = {
   ...gcalTool.handlers,
   ...whatsappTool.handlers,
   ...terminalTool.handlers,
+  get_location: locationTool.handler,
   // Trust tool stubs — orchestrator intercepts these before they reach here
   flag_suspicious: async () => ({}),
   verify_identity: async () => ({}),
